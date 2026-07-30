@@ -1,0 +1,21 @@
+{
+  "name": "circle_marketplace_backend",
+  "version": "1.0.0",
+  "description": "Backend for circle_marketplace assignment",
+  "license": "ISC",
+  "author": "SanjayKParida",
+  "type": "commonjs",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "ts-node prisma/seed.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  }
+}
