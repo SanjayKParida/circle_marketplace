@@ -1,17 +1,21 @@
-# frontend
+# Circle Marketplace (Flutter)
 
-A new Flutter project.
+Mobile client for the Circle Marketplace assignment.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+1. Start the backend (`cd ../backend && npm run dev`).
+2. From this folder:
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Override API host for a physical device:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:4000
+```
+
+See the root [README](../README.md) for architecture, screens, and the Loom demo script.

@@ -1,18 +1,37 @@
 import { Router } from "express";
-import { validate } from "../../middleware/validation.middleware";
-import { CategoryController } from "./category.controller";
+import { validateRequest } from "../../middleware/validateRequest";
 import {
+  createCategory,
+  deleteCategory,
+  getCategory,
+  listCategories,
+  updateCategory,
+} from "./category.controller";
+import {
+  categoryIdParamsSchema,
   createCategorySchema,
   updateCategorySchema,
-} from "./category.validator";
+} from "./category.schema";
 
 const router = Router();
-const controller = new CategoryController();
 
-router.get("/", controller.getAll);
-router.get("/:id", controller.getById);
-router.post("/", validate(createCategorySchema), controller.create);
-router.patch("/:id", validate(updateCategorySchema), controller.update);
-router.delete("/:id", controller.delete);
+router.post("/", validateRequest(createCategorySchema), createCategory);
+router.get("/", listCategories);
+router.get(
+  "/:id",
+  validateRequest(categoryIdParamsSchema, "params"),
+  getCategory,
+);
+router.patch(
+  "/:id",
+  validateRequest(categoryIdParamsSchema, "params"),
+  validateRequest(updateCategorySchema),
+  updateCategory,
+);
+router.delete(
+  "/:id",
+  validateRequest(categoryIdParamsSchema, "params"),
+  deleteCategory,
+);
 
 export default router;

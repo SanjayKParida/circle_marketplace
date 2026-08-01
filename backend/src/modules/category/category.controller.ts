@@ -1,52 +1,49 @@
-import { NextFunction, Request, Response } from "express";
-import { sendSuccess } from "../../shared/responses/ApiResponse";
-import { CategoryService } from "./category.service";
+import type { Request, Response } from "express";
+import { asyncHandler } from "../../middleware/asyncHandler";
+import type {
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from "./category.schema";
+import * as categoryService from "./category.service";
 
-export class CategoryController {
-  constructor(private readonly service = new CategoryService()) {}
+export const createCategory = asyncHandler(
+  async (req: Request, res: Response) => {
+    const category = await categoryService.createCategory(
+      req.body as CreateCategoryInput,
+    );
+    res.status(201).json({ data: category });
+  },
+);
 
-  getAll = async (_req: Request, res: Response, next: NextFunction) => {
-    try {
-      const categories = await this.service.getAll();
-      return sendSuccess(res, categories);
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const listCategories = asyncHandler(
+  async (_req: Request, res: Response) => {
+    const categories = await categoryService.listActiveCategories();
+    res.status(200).json({ data: categories });
+  },
+);
 
-  getById = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const category = await this.service.getById(req.params.id);
-      return sendSuccess(res, category);
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const getCategory = asyncHandler(async (req: Request, res: Response) => {
+  const category = await categoryService.getCategoryById(
+    req.params.id as string,
+  );
+  res.status(200).json({ data: category });
+});
 
-  create = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const category = await this.service.create(req.body);
-      return sendSuccess(res, category, 201, "Category created");
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const updateCategory = asyncHandler(
+  async (req: Request, res: Response) => {
+    const category = await categoryService.updateCategory(
+      req.params.id as string,
+      req.body as UpdateCategoryInput,
+    );
+    res.status(200).json({ data: category });
+  },
+);
 
-  update = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const category = await this.service.update(req.params.id, req.body);
-      return sendSuccess(res, category, 200, "Category updated");
-    } catch (error) {
-      return next(error);
-    }
-  };
-
-  delete = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      await this.service.delete(req.params.id);
-      return sendSuccess(res, null, 200, "Category deleted");
-    } catch (error) {
-      return next(error);
-    }
-  };
-}
+export const deleteCategory = asyncHandler(
+  async (req: Request, res: Response) => {
+    const category = await categoryService.softDeleteCategory(
+      req.params.id as string,
+    );
+    res.status(200).json({ data: category });
+  },
+);

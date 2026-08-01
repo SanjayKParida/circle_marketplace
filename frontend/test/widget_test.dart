@@ -1,30 +1,57 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/app/theme.dart';
+import 'package:frontend/features/home/home_screen.dart';
+import 'package:frontend/shared/models/listing.dart';
+import 'package:frontend/shared/repositories/listing_repository.dart';
+import 'package:go_router/go_router.dart';
 
-import 'package:frontend/main.dart';
+class _FakeListingRepository extends ListingRepository {
+  _FakeListingRepository() : super(Dio());
+
+  @override
+  Future<PaginatedListings> list({
+    int page = 1,
+    int pageSize = 12,
+    String? categoryId,
+  }) async {
+    return const PaginatedListings(
+      data: [],
+      page: 1,
+      pageSize: 12,
+      total: 0,
+      totalPages: 0,
+    );
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Home shell shows Circle title', (tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const HomeScreen(),
+        ),
+      ],
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          listingRepositoryProvider.overrideWithValue(_FakeListingRepository()),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.light,
+          routerConfig: router,
+        ),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Circle'), findsOneWidget);
+    expect(find.text('Sell'), findsOneWidget);
   });
 }

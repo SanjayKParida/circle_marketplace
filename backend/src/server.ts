@@ -1,7 +1,9 @@
 import app from "./app";
 import { env } from "./config/env";
-import { logger } from "./config/logger";
 
-app.listen(env.PORT, () => {
-  logger.info(`Server running on port ${env.PORT}`);
+const PORT = env.PORT ?? 3000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`Environment: ${env.NODE_ENV}`);
 });

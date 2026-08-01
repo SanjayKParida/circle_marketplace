@@ -1,18 +1,42 @@
 import { Router } from "express";
-import { validate } from "../../middleware/validation.middleware";
-import { ListingController } from "./listing.controller";
+import { validateRequest } from "../../middleware/validateRequest";
+import {
+  createListing,
+  deleteListing,
+  getListing,
+  listListings,
+  updateListing,
+} from "./listing.controller";
 import {
   createListingSchema,
+  listingIdParamsSchema,
+  listListingsQuerySchema,
   updateListingSchema,
-} from "./listing.validator";
+} from "./listing.schema";
 
 const router = Router();
-const controller = new ListingController();
 
-router.get("/", controller.getAll);
-router.get("/:id", controller.getById);
-router.post("/", validate(createListingSchema), controller.create);
-router.patch("/:id", validate(updateListingSchema), controller.update);
-router.delete("/:id", controller.delete);
+router.post("/", validateRequest(createListingSchema), createListing);
+router.get(
+  "/",
+  validateRequest(listListingsQuerySchema, "query"),
+  listListings,
+);
+router.get(
+  "/:id",
+  validateRequest(listingIdParamsSchema, "params"),
+  getListing,
+);
+router.patch(
+  "/:id",
+  validateRequest(listingIdParamsSchema, "params"),
+  validateRequest(updateListingSchema),
+  updateListing,
+);
+router.delete(
+  "/:id",
+  validateRequest(listingIdParamsSchema, "params"),
+  deleteListing,
+);
 
 export default router;

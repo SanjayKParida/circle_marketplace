@@ -1,56 +1,58 @@
-import { NextFunction, Request, Response } from "express";
-import { sendSuccess } from "../../shared/responses/ApiResponse";
-import { ListingService } from "./listing.service";
+import type { Request, Response } from "express";
+import { asyncHandler } from "../../middleware/asyncHandler";
+import type {
+  CreateListingInput,
+  ListListingsQuery,
+  UpdateListingInput,
+} from "./listing.schema";
+import * as listingService from "./listing.service";
 
-export class ListingController {
-  constructor(private readonly service = new ListingService()) {}
+export const createListing = asyncHandler(
+  async (req: Request, res: Response) => {
+    const listing = await listingService.createListing(
+      req.body as CreateListingInput,
+    );
+    res.status(201).json({ data: listing });
+  },
+);
 
-  getAll = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const categoryId =
-        typeof req.query.categoryId === "string"
-          ? req.query.categoryId
-          : undefined;
-      const listings = await this.service.getAll(categoryId);
-      return sendSuccess(res, listings);
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const listListings = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await listingService.listListings(
+      req.query as unknown as ListListingsQuery,
+    );
+    const totalPages =
+      result.pageSize > 0 ? Math.ceil(result.total / result.pageSize) : 0;
+    res.status(200).json({
+      data: result.listings,
+      meta: {
+        page: result.page,
+        pageSize: result.pageSize,
+        total: result.total,
+        totalPages,
+      },
+    });
+  },
+);
 
-  getById = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const listing = await this.service.getById(req.params.id);
-      return sendSuccess(res, listing);
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const getListing = asyncHandler(async (req: Request, res: Response) => {
+  const listing = await listingService.getListingById(req.params.id as string);
+  res.status(200).json({ data: listing });
+});
 
-  create = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const listing = await this.service.create(req.body);
-      return sendSuccess(res, listing, 201, "Listing created");
-    } catch (error) {
-      return next(error);
-    }
-  };
+export const updateListing = asyncHandler(
+  async (req: Request, res: Response) => {
+    const listing = await listingService.updateListing(
+      req.params.id as string,
+      req.body as UpdateListingInput,
+    );
+    res.status(200).json({ data: listing });
+  },
+);
 
-  update = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const listing = await this.service.update(req.params.id, req.body);
-      return sendSuccess(res, listing, 200, "Listing updated");
-    } catch (error) {
-      return next(error);
-    }
-  };
-
-  delete = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      await this.service.delete(req.params.id);
-      return sendSuccess(res, null, 200, "Listing deleted");
-    } catch (error) {
-      return next(error);
-    }
-  };
-}
+export const deleteListing = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await listingService.deleteListing(req.params.id as string);
+    res.status(200).json({ data: result });
+  },
+);
