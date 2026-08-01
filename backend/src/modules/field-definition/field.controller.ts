@@ -4,6 +4,7 @@ import type {
   CreateFieldInput,
   DeleteFieldQuery,
   ListFieldsQuery,
+  ReorderFieldsInput,
   UpdateFieldInput,
 } from "./field.schema";
 import * as fieldService from "./field.service";
@@ -24,6 +25,16 @@ export const listFields = asyncHandler(async (req: Request, res: Response) => {
   );
   res.status(200).json({ data: fields });
 });
+
+export const reorderFields = asyncHandler(
+  async (req: Request, res: Response) => {
+    const fields = await fieldService.reorderFields(
+      req.params.categoryId as string,
+      req.body as ReorderFieldsInput,
+    );
+    res.status(200).json({ data: fields });
+  },
+);
 
 export const updateField = asyncHandler(async (req: Request, res: Response) => {
   const field = await fieldService.updateField(

@@ -14,6 +14,7 @@ import {
   listingImagesByIdRouter,
   listingImagesRouter,
 } from "./modules/listing-image/image.routes";
+import statsRoutes from "./modules/stats/stats.routes";
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+app.use("/api/stats", statsRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/categories/:categoryId/fields", categoryFieldsRouter);
 app.use("/api/fields", fieldsRouter);

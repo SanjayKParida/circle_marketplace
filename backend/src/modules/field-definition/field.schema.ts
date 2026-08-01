@@ -133,7 +133,14 @@ export const deleteFieldQuerySchema = z.object({
   ),
 });
 
+export const reorderFieldsSchema = z.object({
+  orderedIds: z
+    .array(z.string().uuid("each orderedIds entry must be a UUID"))
+    .min(1, "orderedIds must not be empty"),
+});
+
 export type CreateFieldInput = z.infer<typeof createFieldSchema>;
 export type UpdateFieldInput = z.infer<typeof updateFieldSchema>;
 export type ListFieldsQuery = z.infer<typeof listFieldsQuerySchema>;
 export type DeleteFieldQuery = z.infer<typeof deleteFieldQuerySchema>;
+export type ReorderFieldsInput = z.infer<typeof reorderFieldsSchema>;

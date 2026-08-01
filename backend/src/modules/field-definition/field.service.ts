@@ -1,7 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { ApiError } from "../../lib/ApiError";
 import { prisma } from "../../lib/prisma";
-import type { CreateFieldInput, UpdateFieldInput } from "./field.schema";
+import type {
+  CreateFieldInput,
+  ReorderFieldsInput,
+  UpdateFieldInput,
+} from "./field.schema";
 
 async function assertCategoryExists(categoryId: string) {
   const category = await prisma.category.findUnique({
@@ -75,6 +79,48 @@ export async function listFields(
     },
     orderBy: { displayOrder: "asc" },
   });
+}
+
+export async function reorderFields(
+  categoryId: string,
+  input: ReorderFieldsInput,
+) {
+  await assertCategoryExists(categoryId);
+
+  const activeFields = await prisma.fieldDefinition.findMany({
+    where: { categoryId, isActive: true },
+    select: { id: true },
+  });
+  const activeIds = new Set(activeFields.map((f) => f.id));
+
+  if (input.orderedIds.length !== activeIds.size) {
+    throw new ApiError(
+      400,
+      "orderedIds must include every active field in this category exactly once",
+      "VALIDATION_ERROR",
+    );
+  }
+
+  for (const id of input.orderedIds) {
+    if (!activeIds.has(id)) {
+      throw new ApiError(
+        400,
+        `Field ${id} is not an active field of this category`,
+        "VALIDATION_ERROR",
+      );
+    }
+  }
+
+  await prisma.$transaction(
+    input.orderedIds.map((id, index) =>
+      prisma.fieldDefinition.update({
+        where: { id },
+        data: { displayOrder: index + 1 },
+      }),
+    ),
+  );
+
+  return listFields(categoryId, { includeInactive: false });
 }
 
 export async function updateField(id: string, input: UpdateFieldInput) {

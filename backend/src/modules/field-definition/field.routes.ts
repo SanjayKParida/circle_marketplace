@@ -4,6 +4,7 @@ import {
   createField,
   deleteField,
   listFields,
+  reorderFields,
   updateField,
 } from "./field.controller";
 import {
@@ -12,6 +13,7 @@ import {
   deleteFieldQuerySchema,
   fieldIdParamsSchema,
   listFieldsQuerySchema,
+  reorderFieldsSchema,
   updateFieldSchema,
 } from "./field.schema";
 
@@ -30,6 +32,13 @@ categoryFieldsRouter.get(
   validateRequest(categoryIdParamsSchema, "params"),
   validateRequest(listFieldsQuerySchema, "query"),
   listFields,
+);
+
+categoryFieldsRouter.patch(
+  "/reorder",
+  validateRequest(categoryIdParamsSchema, "params"),
+  validateRequest(reorderFieldsSchema),
+  reorderFields,
 );
 
 /** Mounted at /api/fields */
