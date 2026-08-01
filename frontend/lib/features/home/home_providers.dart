@@ -9,7 +9,6 @@ class HomeListingsState {
     this.catalog = const [],
     this.page = 1,
     this.totalPages = 0,
-    this.total = 0,
     this.search,
     this.isLoading = false,
     this.isLoadingMore = false,
@@ -25,7 +24,6 @@ class HomeListingsState {
 
   final int page;
   final int totalPages;
-  final int total;
   final String? search;
   final bool isLoading;
   final bool isLoadingMore;
@@ -40,7 +38,6 @@ class HomeListingsState {
     List<Listing>? catalog,
     int? page,
     int? totalPages,
-    int? total,
     String? search,
     bool clearSearch = false,
     bool? isLoading,
@@ -54,7 +51,6 @@ class HomeListingsState {
       catalog: catalog ?? this.catalog,
       page: page ?? this.page,
       totalPages: totalPages ?? this.totalPages,
-      total: total ?? this.total,
       search: clearSearch ? null : (search ?? this.search),
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -81,13 +77,11 @@ class HomeListingsNotifier extends StateNotifier<HomeListingsState> {
     final next = (normalized == null || normalized.isEmpty) ? null : normalized;
     if (next == state.search) return;
 
-    // Explicit reset before fetching (page / items / hasMore / spinner).
     state = HomeListingsState(
       listings: const [],
       catalog: state.catalog,
       page: 1,
       totalPages: 0,
-      total: 0,
       search: next,
       isLoading: false,
       isLoadingMore: false,
@@ -114,7 +108,6 @@ class HomeListingsNotifier extends StateNotifier<HomeListingsState> {
         search: searchAtStart,
       );
 
-      // Stale response — a newer search/load already started.
       if (requestId != _searchRequestId) return;
 
       final searching = searchAtStart != null;
@@ -123,7 +116,6 @@ class HomeListingsNotifier extends StateNotifier<HomeListingsState> {
         catalog: searching ? state.catalog : result.data,
         page: result.page,
         totalPages: result.totalPages,
-        total: result.total,
         search: searchAtStart,
         isSearching: false,
       );
@@ -152,7 +144,6 @@ class HomeListingsNotifier extends StateNotifier<HomeListingsState> {
         search: searchAtStart,
       );
 
-      // Ignore if search changed while this page was in flight.
       if (requestId != _searchRequestId || state.search != searchAtStart) {
         return;
       }
@@ -164,7 +155,6 @@ class HomeListingsNotifier extends StateNotifier<HomeListingsState> {
             : [...state.catalog, ...result.data],
         page: result.page,
         totalPages: result.totalPages,
-        total: result.total,
         isLoadingMore: false,
       );
     } catch (e) {

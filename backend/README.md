@@ -60,6 +60,91 @@ service
 
 ---
 
+# Database Schema
+
+Source of truth: `prisma/schema.prisma` (PostgreSQL via Prisma).
+
+```
+Category
+  1 ─── * FieldDefinition
+  1 ─── * Listing
+              1 ─── * ListingImage
+```
+
+## Enum
+
+`FieldType`
+
+```
+TEXT
+TEXTAREA
+NUMBER
+DATE
+SELECT
+RADIO
+MULTI_SELECT
+BOOLEAN
+```
+
+## Category
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | UUID | PK |
+| name | String | unique |
+| slug | String | unique, indexed |
+| description | String? | |
+| isActive | Boolean | default true (soft delete) |
+| createdAt / updatedAt | DateTime | |
+
+## FieldDefinition
+
+Metadata that drives sell forms per category.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | UUID | PK |
+| categoryId | UUID | FK → Category (Restrict) |
+| fieldKey | String | unique with categoryId |
+| label | String | |
+| type | FieldType | |
+| required | Boolean | default false |
+| placeholder | String? | |
+| defaultValue | String? | |
+| options | Json? | SELECT / RADIO / MULTI_SELECT |
+| validation | Json? | min / max / pattern, etc. |
+| dependsOnFieldKey | String? | conditional visibility |
+| dependsOnValue | String? | |
+| displayOrder | Int | default 0 |
+| isActive | Boolean | default true |
+| createdAt / updatedAt | DateTime | |
+
+## Listing
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | UUID | PK |
+| categoryId | UUID | FK → Category (Restrict), indexed |
+| sellerName | String? | |
+| title | String | |
+| description | String? | |
+| price | Decimal(10,2) | |
+| condition | String | |
+| fieldValues | Json | keys match `FieldDefinition.fieldKey` |
+| createdAt / updatedAt | DateTime | |
+
+## ListingImage
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | UUID | PK |
+| listingId | UUID | FK → Listing (Cascade), indexed |
+| url | String | |
+| displayOrder | Int | default 0 |
+| createdAt | DateTime | |
+
+---
+
 # Environment
 
 Copy

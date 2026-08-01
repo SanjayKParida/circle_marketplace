@@ -1,11 +1,11 @@
 import { FieldType, type FieldDefinition } from "@prisma/client";
 
-export type FieldValueError = {
+type FieldValueError = {
   fieldKey: string;
   message: string;
 };
 
-export type FieldValueValidationResult = {
+type FieldValueValidationResult = {
   valid: boolean;
   errors: FieldValueError[];
 };

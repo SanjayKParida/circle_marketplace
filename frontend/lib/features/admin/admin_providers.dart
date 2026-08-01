@@ -5,8 +5,6 @@ import '../../shared/repositories/category_repository.dart';
 import '../../shared/repositories/field_repository.dart';
 import '../sell/sell_providers.dart';
 
-final adminCategoriesProvider = categoriesProvider;
-
 class AdminCategoryActions {
   AdminCategoryActions(this._ref);
 
@@ -17,12 +15,12 @@ class AdminCategoryActions {
 
   Future<void> create({required String name, String? description}) async {
     await _repo.create(name: name, description: description);
-    _ref.invalidate(adminCategoriesProvider);
+    _ref.invalidate(categoriesProvider);
   }
 
   Future<void> softDelete(String id) async {
     await _repo.softDelete(id);
-    _ref.invalidate(adminCategoriesProvider);
+    _ref.invalidate(categoriesProvider);
   }
 
   /// Client-side duplicate: new category + copy of active field definitions.
@@ -61,7 +59,7 @@ class AdminCategoryActions {
       );
     }
 
-    _ref.invalidate(adminCategoriesProvider);
+    _ref.invalidate(categoriesProvider);
     return created;
   }
 }

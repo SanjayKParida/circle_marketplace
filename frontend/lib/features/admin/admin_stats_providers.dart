@@ -8,20 +8,17 @@ class AdminStats {
     required this.categories,
     required this.fields,
     required this.listings,
-    required this.drafts,
   });
 
   final int categories;
   final int fields;
   final int listings;
-  final int drafts;
 
   factory AdminStats.fromJson(Map<String, dynamic> json) {
     return AdminStats(
       categories: (json['categories'] as num?)?.toInt() ?? 0,
       fields: (json['fields'] as num?)?.toInt() ?? 0,
       listings: (json['listings'] as num?)?.toInt() ?? 0,
-      drafts: (json['drafts'] as num?)?.toInt() ?? 0,
     );
   }
 }

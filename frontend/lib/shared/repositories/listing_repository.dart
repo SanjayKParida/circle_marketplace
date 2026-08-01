@@ -35,7 +35,6 @@ class ListingRepository {
           data: [],
           page: 1,
           pageSize: 12,
-          total: 0,
           totalPages: 0,
         );
       }
@@ -69,7 +68,6 @@ class ListingRepository {
     required String condition,
     required Map<String, dynamic> fieldValues,
     String? sellerName,
-    String status = 'PUBLISHED',
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -81,7 +79,6 @@ class ListingRepository {
           'price': price,
           'condition': condition,
           'fieldValues': fieldValues,
-          'status': status,
           if (sellerName != null && sellerName.isNotEmpty)
             'sellerName': sellerName,
         },

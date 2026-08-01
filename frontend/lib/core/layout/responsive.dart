@@ -16,11 +16,6 @@ abstract final class Responsive {
   static bool isCompact(BuildContext context) =>
       widthOf(context) < Breakpoints.compact;
 
-  static bool isMedium(BuildContext context) {
-    final w = widthOf(context);
-    return w >= Breakpoints.compact && w < Breakpoints.medium;
-  }
-
   static bool isExpanded(BuildContext context) =>
       widthOf(context) >= Breakpoints.medium;
 

@@ -3,7 +3,6 @@ import { asyncHandler } from "../../middleware/asyncHandler";
 import type {
   CreateListingInput,
   ListListingsQuery,
-  UpdateListingInput,
 } from "./listing.schema";
 import * as listingService from "./listing.service";
 
@@ -39,20 +38,3 @@ export const getListing = asyncHandler(async (req: Request, res: Response) => {
   const listing = await listingService.getListingById(req.params.id as string);
   res.status(200).json({ data: listing });
 });
-
-export const updateListing = asyncHandler(
-  async (req: Request, res: Response) => {
-    const listing = await listingService.updateListing(
-      req.params.id as string,
-      req.body as UpdateListingInput,
-    );
-    res.status(200).json({ data: listing });
-  },
-);
-
-export const deleteListing = asyncHandler(
-  async (req: Request, res: Response) => {
-    const result = await listingService.deleteListing(req.params.id as string);
-    res.status(200).json({ data: result });
-  },
-);

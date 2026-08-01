@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'empty_state.dart';
-import 'shimmer_box.dart';
 
 class AsyncBody extends StatelessWidget {
   const AsyncBody({
@@ -16,7 +15,6 @@ class AsyncBody extends StatelessWidget {
     this.emptyIcon = Icons.inbox_outlined,
     this.emptyActionLabel,
     this.onEmptyAction,
-    this.useShimmer = false,
   });
 
   final bool isLoading;
@@ -29,14 +27,11 @@ class AsyncBody extends StatelessWidget {
   final IconData emptyIcon;
   final String? emptyActionLabel;
   final VoidCallback? onEmptyAction;
-  final bool useShimmer;
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return useShimmer
-          ? const ListingGridSkeleton()
-          : const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator());
     }
     if (error != null) {
       return ErrorView(message: error.toString(), onRetry: onRetry);

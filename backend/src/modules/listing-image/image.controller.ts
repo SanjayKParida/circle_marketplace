@@ -12,12 +12,3 @@ export const addListingImage = asyncHandler(
     res.status(201).json({ data: image });
   },
 );
-
-export const deleteListingImage = asyncHandler(
-  async (req: Request, res: Response) => {
-    const result = await imageService.deleteListingImage(
-      req.params.id as string,
-    );
-    res.status(200).json({ data: result });
-  },
-);

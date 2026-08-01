@@ -9,8 +9,4 @@ export const listingIdParamsSchema = z.object({
   listingId: z.string().uuid("listingId must be a valid UUID"),
 });
 
-export const imageIdParamsSchema = z.object({
-  id: z.string().uuid("id must be a valid UUID"),
-});
-
 export type CreateListingImageInput = z.infer<typeof createListingImageSchema>;

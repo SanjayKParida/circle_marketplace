@@ -10,10 +10,7 @@ import {
   fieldsRouter,
 } from "./modules/field-definition/field.routes";
 import listingRoutes from "./modules/listing/listing.routes";
-import {
-  listingImagesByIdRouter,
-  listingImagesRouter,
-} from "./modules/listing-image/image.routes";
+import { listingImagesRouter } from "./modules/listing-image/image.routes";
 import statsRoutes from "./modules/stats/stats.routes";
 
 const app = express();
@@ -39,7 +36,6 @@ app.use("/api/categories/:categoryId/fields", categoryFieldsRouter);
 app.use("/api/fields", fieldsRouter);
 app.use("/api/listings/:listingId/images", listingImagesRouter);
 app.use("/api/listings", listingRoutes);
-app.use("/api/listing-images", listingImagesByIdRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -25,18 +25,15 @@ class ListingCategoryRef {
   const ListingCategoryRef({
     required this.id,
     required this.name,
-    required this.slug,
   });
 
   final String id;
   final String name;
-  final String slug;
 
   factory ListingCategoryRef.fromJson(Map<String, dynamic> json) {
     return ListingCategoryRef(
       id: json['id'] as String,
       name: json['name'] as String,
-      slug: json['slug'] as String,
     );
   }
 }
@@ -78,7 +75,6 @@ class Listing {
     this.description,
     required this.price,
     required this.condition,
-    required this.status,
     required this.fieldValues,
     required this.createdAt,
     this.category,
@@ -93,7 +89,6 @@ class Listing {
   final String? description;
   final double price;
   final String condition;
-  final String status;
   final Map<String, dynamic> fieldValues;
   final DateTime createdAt;
   final ListingCategoryRef? category;
@@ -140,7 +135,6 @@ class Listing {
       description: json['description'] as String?,
       price: _parsePrice(json['price']),
       condition: json['condition'] as String? ?? '',
-      status: json['status'] as String? ?? 'PUBLISHED',
       fieldValues: flatValues,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime.now(),
@@ -149,8 +143,8 @@ class Listing {
           : null,
       images: rawImages is List
           ? rawImages
-                .whereType<Map<String, dynamic>>()
-                .map(ListingImage.fromJson)
+                .whereType<Map>()
+                .map((e) => ListingImage.fromJson(Map<String, dynamic>.from(e)))
                 .toList()
           : const [],
       enrichedFieldValues: enrichedMap,
@@ -169,14 +163,12 @@ class PaginatedListings {
     required this.data,
     required this.page,
     required this.pageSize,
-    required this.total,
     required this.totalPages,
   });
 
   final List<Listing> data;
   final int page;
   final int pageSize;
-  final int total;
   final int totalPages;
 
   factory PaginatedListings.fromJson(Map<String, dynamic> json) {
@@ -185,13 +177,12 @@ class PaginatedListings {
     return PaginatedListings(
       data: data is List
           ? data
-                .whereType<Map<String, dynamic>>()
-                .map((e) => Listing.fromJson(e))
+                .whereType<Map>()
+                .map((e) => Listing.fromJson(Map<String, dynamic>.from(e)))
                 .toList()
           : const [],
       page: (meta['page'] as num?)?.toInt() ?? 1,
       pageSize: (meta['pageSize'] as num?)?.toInt() ?? 12,
-      total: (meta['total'] as num?)?.toInt() ?? 0,
       totalPages: (meta['totalPages'] as num?)?.toInt() ?? 0,
     );
   }

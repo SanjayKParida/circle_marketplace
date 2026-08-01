@@ -16,12 +16,12 @@ class _FakeListingRepository extends ListingRepository {
     int page = 1,
     int pageSize = 12,
     String? categoryId,
+    String? search,
   }) async {
     return const PaginatedListings(
       data: [],
       page: 1,
       pageSize: 12,
-      total: 0,
       totalPages: 0,
     );
   }

@@ -5,10 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/sell_prefill.dart';
 
-final sharedPreferencesProvider = FutureProvider<SharedPreferences>((ref) {
-  return SharedPreferences.getInstance();
-});
-
 final localStoreProvider = Provider<LocalStore>((ref) {
   return LocalStore();
 });
@@ -23,11 +19,6 @@ class LocalStore {
   Future<Set<String>> favoriteIds() async {
     final prefs = await _prefs;
     return prefs.getStringList(_favoritesKey)?.toSet() ?? {};
-  }
-
-  Future<bool> isFavorite(String listingId) async {
-    final ids = await favoriteIds();
-    return ids.contains(listingId);
   }
 
   Future<bool> toggleFavorite(String listingId) async {

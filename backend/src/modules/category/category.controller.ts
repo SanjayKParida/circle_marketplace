@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../middleware/asyncHandler";
-import type {
-  CreateCategoryInput,
-  UpdateCategoryInput,
-} from "./category.schema";
+import type { CreateCategoryInput } from "./category.schema";
 import * as categoryService from "./category.service";
 
 export const createCategory = asyncHandler(
@@ -28,16 +25,6 @@ export const getCategory = asyncHandler(async (req: Request, res: Response) => {
   );
   res.status(200).json({ data: category });
 });
-
-export const updateCategory = asyncHandler(
-  async (req: Request, res: Response) => {
-    const category = await categoryService.updateCategory(
-      req.params.id as string,
-      req.body as UpdateCategoryInput,
-    );
-    res.status(200).json({ data: category });
-  },
-);
 
 export const deleteCategory = asyncHandler(
   async (req: Request, res: Response) => {

@@ -7,6 +7,7 @@ import '../../core/network/api_exception.dart';
 import '../../shared/models/category.dart';
 import '../../shared/repositories/category_repository.dart';
 import '../../shared/widgets/async_body.dart';
+import '../sell/sell_providers.dart';
 import 'admin_providers.dart';
 import 'admin_stats_providers.dart';
 
@@ -15,7 +16,7 @@ class AdminCategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(adminCategoriesProvider);
+    final async = ref.watch(categoriesProvider);
     final statsAsync = ref.watch(adminStatsProvider);
 
     return Scaffold(
@@ -29,16 +30,16 @@ class AdminCategoriesScreen extends ConsumerWidget {
         error: (e, _) => ErrorView(
           message: e.toString(),
           onRetry: () {
-            ref.invalidate(adminCategoriesProvider);
+            ref.invalidate(categoriesProvider);
             ref.invalidate(adminStatsProvider);
           },
         ),
         data: (categories) {
           return RefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(adminCategoriesProvider);
+              ref.invalidate(categoriesProvider);
               ref.invalidate(adminStatsProvider);
-              await ref.read(adminCategoriesProvider.future);
+              await ref.read(categoriesProvider.future);
             },
             child: ResponsiveContent(
               maxWidth: Responsive.contentMaxWidth(context),
@@ -292,16 +293,11 @@ class _StatsStrip extends StatelessWidget {
       ('Categories', stats.categories),
       ('Fields', stats.fields),
       ('Listings', stats.listings),
-      ('Drafts', stats.drafts),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = constraints.maxWidth < 420
-            ? 2
-            : constraints.maxWidth < 700
-                ? 4
-                : 4;
+        final cols = constraints.maxWidth < 420 ? 1 : 3;
         final gap = 8.0;
         final width = (constraints.maxWidth - gap * (cols - 1)) / cols;
 

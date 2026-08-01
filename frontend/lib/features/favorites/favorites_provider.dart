@@ -28,6 +28,4 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
     }
     state = next;
   }
-
-  bool isFavorite(String listingId) => state.contains(listingId);
 }

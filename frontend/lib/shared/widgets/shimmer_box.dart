@@ -34,9 +34,7 @@ class ShimmerBox extends StatelessWidget {
 }
 
 class ListingGridSkeleton extends StatelessWidget {
-  const ListingGridSkeleton({super.key, this.columns = 2});
-
-  final int columns;
+  const ListingGridSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {

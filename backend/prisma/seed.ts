@@ -13,7 +13,7 @@
  * - ListingImage uses url + displayOrder
  */
 
-import { PrismaClient, FieldType, ListingStatus, Prisma } from "@prisma/client";
+import { PrismaClient, FieldType, Prisma } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -238,7 +238,6 @@ async function main() {
         "Lightly used, always in a case with screen protector. Comes with original box and cable.",
       price: new Prisma.Decimal("95000.00"),
       condition: "Like New",
-      status: ListingStatus.PUBLISHED,
       fieldValues: {
         brand: "Apple",
         model: "iPhone 15 Pro",
@@ -273,7 +272,6 @@ async function main() {
       description: "Excellent camera phone. Battery still strong. No box.",
       price: new Prisma.Decimal("42000.00"),
       condition: "Good",
-      status: ListingStatus.PUBLISHED,
       fieldValues: {
         brand: "Google",
         model: "Pixel 8",
@@ -302,7 +300,6 @@ async function main() {
       description: "Midnight finish, barely used for college work. Charger included.",
       price: new Prisma.Decimal("85000.00"),
       condition: "Like New",
-      status: ListingStatus.PUBLISHED,
       fieldValues: {
         processor: "Apple M2",
         ram: "16GB",
@@ -334,7 +331,6 @@ async function main() {
         "Business ultrabook with discrete GPU option unused — integrated graphics.",
       price: new Prisma.Decimal("72000.00"),
       condition: "Good",
-      status: ListingStatus.PUBLISHED,
       fieldValues: {
         processor: "Intel Core i7-1355U",
         ram: "32GB",
@@ -362,7 +358,6 @@ async function main() {
         "Comfortable grey fabric sofa. Removable covers; great for homes with pets.",
       price: new Prisma.Decimal("18500.00"),
       condition: "Good",
-      status: ListingStatus.PUBLISHED,
       fieldValues: {
         material: "Polyester fabric",
         seatingCapacity: 3,

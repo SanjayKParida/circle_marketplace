@@ -62,28 +62,6 @@ class CategoryRepository {
     }
   }
 
-  Future<Category> update(
-    String id, {
-    String? name,
-    String? description,
-  }) async {
-    try {
-      final response = await _dio.patch<Map<String, dynamic>>(
-        '/api/categories/$id',
-        data: {
-          if (name != null) 'name': name,
-          if (description != null) 'description': description,
-        },
-      );
-      return unwrapData(
-        response,
-        (data) => Category.fromJson(data as Map<String, dynamic>),
-      );
-    } catch (e) {
-      throw mapDioError(e);
-    }
-  }
-
   Future<void> softDelete(String id) async {
     try {
       await _dio.delete<Map<String, dynamic>>('/api/categories/$id');

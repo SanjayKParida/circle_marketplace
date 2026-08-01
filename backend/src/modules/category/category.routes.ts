@@ -5,12 +5,10 @@ import {
   deleteCategory,
   getCategory,
   listCategories,
-  updateCategory,
 } from "./category.controller";
 import {
   categoryIdParamsSchema,
   createCategorySchema,
-  updateCategorySchema,
 } from "./category.schema";
 
 const router = Router();
@@ -21,12 +19,6 @@ router.get(
   "/:id",
   validateRequest(categoryIdParamsSchema, "params"),
   getCategory,
-);
-router.patch(
-  "/:id",
-  validateRequest(categoryIdParamsSchema, "params"),
-  validateRequest(updateCategorySchema),
-  updateCategory,
 );
 router.delete(
   "/:id",

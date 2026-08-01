@@ -19,12 +19,6 @@ enum FieldType {
   BOOLEAN
 }
 
-enum ListingStatus {
-  DRAFT
-  PUBLISHED
-  SOLD
-}
-
 model Category {
   id          String   @id @default(uuid())
   name        String   @unique
@@ -65,23 +59,21 @@ model FieldDefinition {
 }
 
 model Listing {
-  id          String        @id @default(uuid())
+  id          String   @id @default(uuid())
   categoryId  String
   sellerName  String?
   title       String
   description String?
-  price       Decimal       @db.Decimal(10, 2)
+  price       Decimal  @db.Decimal(10, 2)
   condition   String
-  status      ListingStatus @default(PUBLISHED)
   fieldValues Json
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images   ListingImage[]
 
   @@index([categoryId])
-  @@index([status])
 }
 
 model ListingImage {
