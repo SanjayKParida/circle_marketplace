@@ -7,10 +7,18 @@ import 'admin_providers.dart';
 
 final categoryFieldsProvider = FutureProvider.autoDispose
     .family<List<FieldDefinition>, String>((ref, categoryId) async {
-  // Prefer nested fields from category detail (same source of truth).
-  final category = await ref.watch(categoryDetailProvider(categoryId).future);
-  if (category.fields.isNotEmpty) return category.fields;
-  return ref.watch(fieldRepositoryProvider).listForCategory(categoryId);
+  final fields = await ref.watch(fieldRepositoryProvider).listForCategory(
+        categoryId,
+        includeInactive: true,
+      );
+  // Active first, then inactive (stable within each group by displayOrder).
+  final sorted = [...fields]..sort((a, b) {
+      if (a.isActive != b.isActive) {
+        return a.isActive ? -1 : 1;
+      }
+      return a.displayOrder.compareTo(b.displayOrder);
+    });
+  return sorted;
 });
 
 class AdminFieldActions {
@@ -67,6 +75,16 @@ class AdminFieldActions {
 
   Future<void> softDelete(String categoryId, String fieldId) async {
     await _repo.softDelete(fieldId);
+    _invalidate(categoryId);
+  }
+
+  Future<void> hardDelete(String categoryId, String fieldId) async {
+    await _repo.hardDelete(fieldId);
+    _invalidate(categoryId);
+  }
+
+  Future<void> reactivate(String categoryId, String fieldId) async {
+    await _repo.update(fieldId, isActive: true);
     _invalidate(categoryId);
   }
 

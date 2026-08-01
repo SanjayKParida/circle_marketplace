@@ -74,6 +74,14 @@ export const createFieldSchema = z
     dependsOnRefine(data, ctx);
   });
 
+export const listFieldsQuerySchema = z.object({
+  // Query strings arrive as text; only explicit true/1 count as enabled.
+  includeInactive: z.preprocess(
+    (value) => value === true || value === "true" || value === "1",
+    z.boolean(),
+  ),
+});
+
 export const updateFieldSchema = z
   .object({
     fieldKey: fieldKeySchema.optional(),
@@ -87,6 +95,7 @@ export const updateFieldSchema = z
     dependsOnFieldKey: z.string().trim().min(1).optional().nullable(),
     dependsOnValue: z.string().optional().nullable(),
     displayOrder: z.number().int().optional(),
+    isActive: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type !== undefined && OPTION_FIELD_TYPES.includes(data.type)) {
@@ -116,5 +125,15 @@ export const fieldIdParamsSchema = z.object({
   id: z.string().uuid("id must be a valid UUID"),
 });
 
+export const deleteFieldQuerySchema = z.object({
+  // Query strings arrive as text; only explicit true/1 enable hard delete.
+  hard: z.preprocess(
+    (value) => value === true || value === "true" || value === "1",
+    z.boolean(),
+  ),
+});
+
 export type CreateFieldInput = z.infer<typeof createFieldSchema>;
 export type UpdateFieldInput = z.infer<typeof updateFieldSchema>;
+export type ListFieldsQuery = z.infer<typeof listFieldsQuerySchema>;
+export type DeleteFieldQuery = z.infer<typeof deleteFieldQuerySchema>;

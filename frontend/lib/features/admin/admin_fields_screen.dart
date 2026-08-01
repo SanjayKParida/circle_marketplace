@@ -41,57 +41,66 @@ class AdminFieldsScreen extends ConsumerWidget {
               child: Text('No fields yet. Add one to drive the sell form.'),
             );
           }
-          return ListView.separated(
+
+          final active = fields.where((f) => f.isActive).toList();
+          final inactive = fields.where((f) => !f.isActive).toList();
+
+          return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            itemCount: fields.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final f = fields[index];
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    f.label,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    [
-                      f.fieldKey,
-                      f.type.label,
-                      if (f.required) 'required',
-                      if (f.hasDependency)
-                        'depends on ${f.dependsOnFieldKey}=${f.dependsOnValue}',
-                    ].join(' · '),
-                  ),
-                  isThreeLine: f.hasDependency,
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'edit') {
-                        await _openFieldEditor(context, ref, existing: f);
-                      } else if (value == 'delete') {
-                        try {
-                          await ref
-                              .read(adminFieldActionsProvider)
-                              .softDelete(categoryId, f.id);
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(_msg(e))),
-                          );
-                        }
-                      }
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Deactivate'),
+            children: [
+              if (active.isNotEmpty) ...[
+                Text(
+                  'Active',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                  onTap: () => _openFieldEditor(context, ref, existing: f),
                 ),
-              );
-            },
+                const SizedBox(height: 8),
+                for (final f in active) ...[
+                  _FieldCard(
+                    field: f,
+                    onEdit: () => _openFieldEditor(context, ref, existing: f),
+                    onDeactivate: () =>
+                        _confirmDeactivate(context, ref, f),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+              if (inactive.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Inactive',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Hidden from the sell form. Reactivate or delete permanently.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5),
+                      ),
+                ),
+                const SizedBox(height: 8),
+                for (final f in inactive) ...[
+                  _FieldCard(
+                    field: f,
+                    onEdit: () => _openFieldEditor(context, ref, existing: f),
+                    onReactivate: () => _reactivate(context, ref, f),
+                    onHardDelete: () =>
+                        _confirmHardDelete(context, ref, f),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ],
           );
         },
       ),
@@ -327,5 +336,218 @@ class AdminFieldsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _confirmDeactivate(
+    BuildContext context,
+    WidgetRef ref,
+    FieldDefinition field,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Deactivate field?'),
+        content: Text(
+          '“${field.label}” (${field.fieldKey}) will be hidden from the sell form, '
+          'but stay listed here under Inactive until you delete it permanently.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Deactivate'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(adminFieldActionsProvider)
+          .softDelete(categoryId, field.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Field deactivated')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_msg(e))),
+      );
+    }
+  }
+
+  Future<void> _confirmHardDelete(
+    BuildContext context,
+    WidgetRef ref,
+    FieldDefinition field,
+  ) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete permanently?'),
+        content: Text(
+          'This removes “${field.label}” (${field.fieldKey}) from the database. '
+          'You can create a new field with the same key afterward.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete permanently'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(adminFieldActionsProvider)
+          .hardDelete(categoryId, field.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Field deleted permanently')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_msg(e))),
+      );
+    }
+  }
+
+  Future<void> _reactivate(
+    BuildContext context,
+    WidgetRef ref,
+    FieldDefinition field,
+  ) async {
+    try {
+      await ref
+          .read(adminFieldActionsProvider)
+          .reactivate(categoryId, field.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Field reactivated')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_msg(e))),
+      );
+    }
+  }
+
   String _msg(Object e) => e is ApiException ? e.message : e.toString();
+}
+
+class _FieldCard extends StatelessWidget {
+  const _FieldCard({
+    required this.field,
+    required this.onEdit,
+    this.onDeactivate,
+    this.onReactivate,
+    this.onHardDelete,
+  });
+
+  final FieldDefinition field;
+  final VoidCallback onEdit;
+  final VoidCallback? onDeactivate;
+  final VoidCallback? onReactivate;
+  final VoidCallback? onHardDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final inactive = !field.isActive;
+    final theme = Theme.of(context);
+
+    return Card(
+      color: inactive
+          ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+          : null,
+      child: ListTile(
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                field.label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: inactive
+                      ? theme.colorScheme.onSurface.withValues(alpha: 0.55)
+                      : null,
+                ),
+              ),
+            ),
+            if (inactive)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.error.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'Inactive',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        subtitle: Text(
+          [
+            field.fieldKey,
+            field.type.label,
+            if (field.required) 'required',
+            if (field.hasDependency)
+              'depends on ${field.dependsOnFieldKey}=${field.dependsOnValue}',
+            if (inactive) 'not shown on sell form',
+          ].join(' · '),
+        ),
+        isThreeLine: field.hasDependency || inactive,
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) {
+            switch (value) {
+              case 'edit':
+                onEdit();
+              case 'deactivate':
+                onDeactivate?.call();
+              case 'reactivate':
+                onReactivate?.call();
+              case 'hardDelete':
+                onHardDelete?.call();
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'edit', child: Text('Edit')),
+            if (inactive) ...[
+              const PopupMenuItem(
+                value: 'reactivate',
+                child: Text('Reactivate'),
+              ),
+              const PopupMenuItem(
+                value: 'hardDelete',
+                child: Text('Delete permanently'),
+              ),
+            ] else
+              const PopupMenuItem(
+                value: 'deactivate',
+                child: Text('Deactivate'),
+              ),
+          ],
+        ),
+        onTap: onEdit,
+      ),
+    );
+  }
 }

@@ -62,11 +62,17 @@ export async function createField(
   });
 }
 
-export async function listActiveFields(categoryId: string) {
+export async function listFields(
+  categoryId: string,
+  options: { includeInactive?: boolean } = {},
+) {
   await assertCategoryExists(categoryId);
 
   return prisma.fieldDefinition.findMany({
-    where: { categoryId, isActive: true },
+    where: {
+      categoryId,
+      ...(options.includeInactive ? {} : { isActive: true }),
+    },
     orderBy: { displayOrder: "asc" },
   });
 }
@@ -124,6 +130,7 @@ export async function updateField(id: string, input: UpdateFieldInput) {
   if (input.placeholder !== undefined) data.placeholder = input.placeholder;
   if (input.defaultValue !== undefined) data.defaultValue = input.defaultValue;
   if (input.displayOrder !== undefined) data.displayOrder = input.displayOrder;
+  if (input.isActive !== undefined) data.isActive = input.isActive;
   if (input.dependsOnFieldKey !== undefined) {
     data.dependsOnFieldKey = input.dependsOnFieldKey;
   }
@@ -159,4 +166,23 @@ export async function softDeleteField(id: string) {
     where: { id },
     data: { isActive: false },
   });
+}
+
+/** Permanently removes an inactive field so its fieldKey can be reused. */
+export async function hardDeleteField(id: string) {
+  const field = await prisma.fieldDefinition.findUnique({ where: { id } });
+  if (!field) {
+    throw new ApiError(404, "Field definition not found", "NOT_FOUND");
+  }
+
+  if (field.isActive) {
+    throw new ApiError(
+      400,
+      "Deactivate the field before permanently deleting it",
+      "VALIDATION_ERROR",
+    );
+  }
+
+  await prisma.fieldDefinition.delete({ where: { id } });
+  return { id };
 }

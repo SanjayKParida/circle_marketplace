@@ -9,7 +9,9 @@ import {
 import {
   categoryIdParamsSchema,
   createFieldSchema,
+  deleteFieldQuerySchema,
   fieldIdParamsSchema,
+  listFieldsQuerySchema,
   updateFieldSchema,
 } from "./field.schema";
 
@@ -26,6 +28,7 @@ categoryFieldsRouter.post(
 categoryFieldsRouter.get(
   "/",
   validateRequest(categoryIdParamsSchema, "params"),
+  validateRequest(listFieldsQuerySchema, "query"),
   listFields,
 );
 
@@ -42,5 +45,6 @@ fieldsRouter.patch(
 fieldsRouter.delete(
   "/:id",
   validateRequest(fieldIdParamsSchema, "params"),
+  validateRequest(deleteFieldQuerySchema, "query"),
   deleteField,
 );

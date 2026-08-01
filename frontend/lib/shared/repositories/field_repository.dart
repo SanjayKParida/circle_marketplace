@@ -14,10 +14,16 @@ class FieldRepository {
 
   final Dio _dio;
 
-  Future<List<FieldDefinition>> listForCategory(String categoryId) async {
+  Future<List<FieldDefinition>> listForCategory(
+    String categoryId, {
+    bool includeInactive = false,
+  }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/api/categories/$categoryId/fields',
+        queryParameters: {
+          if (includeInactive) 'includeInactive': true,
+        },
       );
       return unwrapData(response, (data) {
         if (data is! List) return <FieldDefinition>[];
@@ -84,6 +90,7 @@ class FieldRepository {
     String? dependsOnFieldKey,
     String? dependsOnValue,
     int? displayOrder,
+    bool? isActive,
   }) async {
     try {
       final response = await _dio.patch<Map<String, dynamic>>(
@@ -100,6 +107,7 @@ class FieldRepository {
           if (dependsOnFieldKey != null) 'dependsOnFieldKey': dependsOnFieldKey,
           if (dependsOnValue != null) 'dependsOnValue': dependsOnValue,
           if (displayOrder != null) 'displayOrder': displayOrder,
+          if (isActive != null) 'isActive': isActive,
         },
       );
       return unwrapData(
@@ -114,6 +122,17 @@ class FieldRepository {
   Future<void> softDelete(String id) async {
     try {
       await _dio.delete<Map<String, dynamic>>('/api/fields/$id');
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  Future<void> hardDelete(String id) async {
+    try {
+      await _dio.delete<Map<String, dynamic>>(
+        '/api/fields/$id',
+        queryParameters: const {'hard': true},
+      );
     } catch (e) {
       throw mapDioError(e);
     }
