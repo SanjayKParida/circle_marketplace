@@ -4,6 +4,7 @@ import '../../shared/models/field_definition.dart';
 import '../../shared/models/field_type.dart';
 import '../../shared/repositories/field_repository.dart';
 import 'admin_providers.dart';
+import 'admin_stats_providers.dart';
 
 final categoryFieldsProvider = FutureProvider.autoDispose
     .family<List<FieldDefinition>, String>((ref, categoryId) async {
@@ -88,9 +89,18 @@ class AdminFieldActions {
     _invalidate(categoryId);
   }
 
+  Future<void> reorder(
+    String categoryId,
+    List<String> orderedIds,
+  ) async {
+    await _repo.reorder(categoryId, orderedIds);
+    _invalidate(categoryId);
+  }
+
   void _invalidate(String categoryId) {
     _ref.invalidate(categoryFieldsProvider(categoryId));
     _ref.invalidate(categoryDetailProvider(categoryId));
+    _ref.invalidate(adminStatsProvider);
   }
 }
 

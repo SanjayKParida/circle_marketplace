@@ -137,4 +137,25 @@ class FieldRepository {
       throw mapDioError(e);
     }
   }
+
+  Future<List<FieldDefinition>> reorder(
+    String categoryId,
+    List<String> orderedIds,
+  ) async {
+    try {
+      final response = await _dio.patch<Map<String, dynamic>>(
+        '/api/categories/$categoryId/fields/reorder',
+        data: {'orderedIds': orderedIds},
+      );
+      return unwrapData(response, (data) {
+        if (data is! List) return <FieldDefinition>[];
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map(FieldDefinition.fromJson)
+            .toList();
+      });
+    } catch (e) {
+      throw mapDioError(e);
+    }
+  }
 }

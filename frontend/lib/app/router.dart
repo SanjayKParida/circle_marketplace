@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/admin/admin_categories_screen.dart';
 import '../features/admin/admin_fields_screen.dart';
+import '../features/admin/seller_preview_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/listing_detail/listing_detail_screen.dart';
 import '../features/sell/sell_category_screen.dart';
@@ -48,6 +49,14 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final categoryId = state.pathParameters['categoryId']!;
         return AdminFieldsScreen(categoryId: categoryId);
+      },
+    ),
+    GoRoute(
+      path: '/admin/categories/:categoryId/preview',
+      name: 'sellerPreview',
+      builder: (context, state) {
+        final categoryId = state.pathParameters['categoryId']!;
+        return SellerPreviewScreen(categoryId: categoryId);
       },
     ),
   ],

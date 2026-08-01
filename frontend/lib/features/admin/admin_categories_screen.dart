@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/layout/responsive.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/widgets/async_body.dart';
 import 'admin_providers.dart';
+import 'admin_stats_providers.dart';
 
 class AdminCategoriesScreen extends ConsumerWidget {
   const AdminCategoriesScreen({super.key});
@@ -12,6 +14,7 @@ class AdminCategoriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(adminCategoriesProvider);
+    final statsAsync = ref.watch(adminStatsProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Admin · Categories')),
@@ -23,78 +26,120 @@ class AdminCategoriesScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(
           message: e.toString(),
-          onRetry: () => ref.invalidate(adminCategoriesProvider),
+          onRetry: () {
+            ref.invalidate(adminCategoriesProvider);
+            ref.invalidate(adminStatsProvider);
+          },
         ),
         data: (categories) {
-          if (categories.isEmpty) {
-            return const Center(child: Text('No categories yet.'));
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final c = categories[index];
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    c.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(adminCategoriesProvider);
+              ref.invalidate(adminStatsProvider);
+              await ref.read(adminCategoriesProvider.future);
+            },
+            child: ResponsiveContent(
+              maxWidth: Responsive.contentMaxWidth(context),
+              padding: Responsive.pagePadding(context, bottom: 100),
+              child: ListView(
+                children: [
+                  statsAsync.when(
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                    error: (_, _) => const SizedBox.shrink(),
+                    data: (stats) => _StatsStrip(stats: stats),
                   ),
-                  subtitle: Text(c.slug),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) async {
-                      if (value == 'fields') {
-                        context.push('/admin/categories/${c.id}/fields');
-                      } else if (value == 'delete') {
-                        final ok = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: const Text('Deactivate category?'),
-                            content: Text(
-                              'Soft-delete “${c.name}”. Existing listings stay, but it won’t appear for new sells.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Cancel'),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Categories',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (categories.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(child: Text('No categories yet.')),
+                    )
+                  else
+                    for (final c in categories) ...[
+                      Card(
+                        child: ListTile(
+                          title: Text(
+                            c.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(c.slug),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (value) async {
+                              if (value == 'fields') {
+                                context
+                                    .push('/admin/categories/${c.id}/fields');
+                              } else if (value == 'delete') {
+                                final ok = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('Deactivate category?'),
+                                    content: Text(
+                                      'Soft-delete “${c.name}”. Existing listings stay, but it won’t appear for new sells.',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: const Text('Cancel'),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: const Text('Deactivate'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (ok != true) return;
+                                try {
+                                  await ref
+                                      .read(adminCategoryActionsProvider)
+                                      .softDelete(c.id);
+                                  ref.invalidate(adminStatsProvider);
+                                } catch (e) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(_msg(e))),
+                                  );
+                                }
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'fields',
+                                child: Text('Manage fields'),
                               ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text('Deactivate'),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Deactivate'),
                               ),
                             ],
                           ),
-                        );
-                        if (ok != true) return;
-                        try {
-                          await ref
-                              .read(adminCategoryActionsProvider)
-                              .softDelete(c.id);
-                        } catch (e) {
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(_msg(e))),
-                          );
-                        }
-                      }
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'fields',
-                        child: Text('Manage fields'),
+                          onTap: () =>
+                              context.push('/admin/categories/${c.id}/fields'),
+                        ),
                       ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Deactivate'),
-                      ),
+                      const SizedBox(height: 8),
                     ],
-                  ),
-                  onTap: () =>
-                      context.push('/admin/categories/${c.id}/fields'),
-                ),
-              );
-            },
+                ],
+              ),
+            ),
           );
         },
       ),
@@ -155,6 +200,7 @@ class AdminCategoriesScreen extends ConsumerWidget {
                 ? null
                 : descCtrl.text.trim(),
           );
+      ref.invalidate(adminStatsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Category created')),
@@ -168,4 +214,82 @@ class AdminCategoriesScreen extends ConsumerWidget {
   }
 
   String _msg(Object e) => e is ApiException ? e.message : e.toString();
+}
+
+class _StatsStrip extends StatelessWidget {
+  const _StatsStrip({required this.stats});
+
+  final AdminStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      ('Categories', stats.categories),
+      ('Fields', stats.fields),
+      ('Listings', stats.listings),
+      ('Drafts', stats.drafts),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth < 420
+            ? 2
+            : constraints.maxWidth < 700
+                ? 4
+                : 4;
+        final gap = 8.0;
+        final width = (constraints.maxWidth - gap * (cols - 1)) / cols;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: width,
+                child: _StatCard(label: item.$1, value: item.$2),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        child: Column(
+          children: [
+            Text(
+              '$value',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

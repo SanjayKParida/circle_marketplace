@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/layout/responsive.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/models/field_definition.dart';
 import '../../shared/models/field_type.dart';
 import '../../shared/widgets/async_body.dart';
 import 'admin_fields_providers.dart';
 import 'admin_providers.dart';
+import 'admin_stats_providers.dart';
 
 class AdminFieldsScreen extends ConsumerWidget {
   const AdminFieldsScreen({super.key, required this.categoryId});
@@ -17,6 +20,9 @@ class AdminFieldsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categoryAsync = ref.watch(categoryDetailProvider(categoryId));
     final fieldsAsync = ref.watch(categoryFieldsProvider(categoryId));
+    final compact = Responsive.isCompact(context);
+    final pad = Responsive.pagePadding(context, bottom: 100, top: 8);
+    final maxWidth = Responsive.formMaxWidth(context);
 
     final title = categoryAsync.maybeWhen(
       data: (c) => c.name,
@@ -24,7 +30,25 @@ class AdminFieldsScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text('$title · Fields')),
+      appBar: AppBar(
+        title: Text(compact ? 'Fields' : '$title · Fields'),
+        actions: [
+          if (compact)
+            IconButton(
+              tooltip: 'Seller Preview',
+              onPressed: () =>
+                  context.push('/admin/categories/$categoryId/preview'),
+              icon: const Icon(Icons.visibility_outlined),
+            )
+          else
+            TextButton.icon(
+              onPressed: () =>
+                  context.push('/admin/categories/$categoryId/preview'),
+              icon: const Icon(Icons.visibility_outlined, size: 20),
+              label: const Text('Preview'),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openFieldEditor(context, ref),
         child: const Icon(Icons.add),
@@ -45,62 +69,154 @@ class AdminFieldsScreen extends ConsumerWidget {
           final active = fields.where((f) => f.isActive).toList();
           final inactive = fields.where((f) => !f.isActive).toList();
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            children: [
-              if (active.isNotEmpty) ...[
-                Text(
-                  'Active',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(pad.left, pad.top, pad.right, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Active',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Drag to change order. Seller Preview and Sell use this order.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.55),
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                       ),
-                ),
-                const SizedBox(height: 8),
-                for (final f in active) ...[
-                  _FieldCard(
-                    field: f,
-                    onEdit: () => _openFieldEditor(context, ref, existing: f),
-                    onDeactivate: () =>
-                        _confirmDeactivate(context, ref, f),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                ],
-              ],
-              if (inactive.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Inactive',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
+                  if (active.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: pad.left,
+                          vertical: 8,
+                        ),
+                        child: const Text('No active fields.'),
                       ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Hidden from the sell form. Reactivate or delete permanently.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.5),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: pad.left),
+                      sliver: SliverReorderableList(
+                        itemCount: active.length,
+                        onReorder: (oldIndex, newIndex) async {
+                          final next = [...active];
+                          if (newIndex > oldIndex) newIndex -= 1;
+                          final item = next.removeAt(oldIndex);
+                          next.insert(newIndex, item);
+                          try {
+                            await ref.read(adminFieldActionsProvider).reorder(
+                                  categoryId,
+                                  next.map((f) => f.id).toList(),
+                                );
+                            ref.invalidate(adminStatsProvider);
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(_msg(e))),
+                            );
+                          }
+                        },
+                        itemBuilder: (context, index) {
+                          final f = active[index];
+                          return Padding(
+                            key: ValueKey(f.id),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _FieldCard(
+                              field: f,
+                              dragHandle: ReorderableDragStartListener(
+                                index: index,
+                                child: const Icon(Icons.drag_handle),
+                              ),
+                              onEdit: () =>
+                                  _openFieldEditor(context, ref, existing: f),
+                              onDeactivate: () =>
+                                  _confirmDeactivate(context, ref, f),
+                            ),
+                          );
+                        },
                       ),
-                ),
-                const SizedBox(height: 8),
-                for (final f in inactive) ...[
-                  _FieldCard(
-                    field: f,
-                    onEdit: () => _openFieldEditor(context, ref, existing: f),
-                    onReactivate: () => _reactivate(context, ref, f),
-                    onHardDelete: () =>
-                        _confirmHardDelete(context, ref, f),
-                  ),
-                  const SizedBox(height: 8),
+                    ),
+                  if (inactive.isNotEmpty)
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        pad.left,
+                        8,
+                        pad.right,
+                        pad.bottom,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Inactive',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Hidden from the sell form. Reactivate or delete permanently.',
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.5),
+                                  ),
+                        ),
+                        const SizedBox(height: 8),
+                            for (final f in inactive) ...[
+                              _FieldCard(
+                                field: f,
+                                onEdit: () =>
+                                    _openFieldEditor(context, ref, existing: f),
+                                onReactivate: () =>
+                                    _reactivate(context, ref, f),
+                                onHardDelete: () =>
+                                    _confirmHardDelete(context, ref, f),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    const SliverToBoxAdapter(child: SizedBox(height: 100)),
                 ],
-              ],
-            ],
+              ),
+            ),
           );
         },
       ),
@@ -136,6 +252,12 @@ class AdminFieldsScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      constraints: BoxConstraints(
+        maxWidth: Responsive.isCompact(context)
+            ? double.infinity
+            : Responsive.formMaxWidth(context),
+        maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+      ),
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -453,6 +575,7 @@ class _FieldCard extends StatelessWidget {
   const _FieldCard({
     required this.field,
     required this.onEdit,
+    this.dragHandle,
     this.onDeactivate,
     this.onReactivate,
     this.onHardDelete,
@@ -460,6 +583,7 @@ class _FieldCard extends StatelessWidget {
 
   final FieldDefinition field;
   final VoidCallback onEdit;
+  final Widget? dragHandle;
   final VoidCallback? onDeactivate;
   final VoidCallback? onReactivate;
   final VoidCallback? onHardDelete;
@@ -474,6 +598,7 @@ class _FieldCard extends StatelessWidget {
           ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
           : null,
       child: ListTile(
+        leading: dragHandle,
         title: Row(
           children: [
             Expanded(
@@ -504,17 +629,41 @@ class _FieldCard extends StatelessWidget {
               ),
           ],
         ),
-        subtitle: Text(
-          [
-            field.fieldKey,
-            field.type.label,
-            if (field.required) 'required',
-            if (field.hasDependency)
-              'depends on ${field.dependsOnFieldKey}=${field.dependsOnValue}',
-            if (inactive) 'not shown on sell form',
-          ].join(' · '),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _MetaChip(
+                  label: field.type.apiValue,
+                  color: _typeColor(field.type, theme),
+                ),
+                _MetaChip(
+                  label: field.required ? 'Required' : 'Optional',
+                  color: field.required
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                field.fieldKey,
+                if (field.hasDependency)
+                  'depends on ${field.dependsOnFieldKey}=${field.dependsOnValue}',
+                if (inactive) 'not shown on sell form',
+              ].join(' · '),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
+          ],
         ),
-        isThreeLine: field.hasDependency || inactive,
+        isThreeLine: true,
         trailing: PopupMenuButton<String>(
           onSelected: (value) {
             switch (value) {
@@ -547,6 +696,50 @@ class _FieldCard extends StatelessWidget {
           ],
         ),
         onTap: onEdit,
+      ),
+    );
+  }
+
+  Color _typeColor(FieldType type, ThemeData theme) {
+    switch (type) {
+      case FieldType.number:
+        return const Color(0xFF2F6F4E);
+      case FieldType.select:
+      case FieldType.radio:
+      case FieldType.multiSelect:
+        return const Color(0xFF3D5A80);
+      case FieldType.boolean:
+        return const Color(0xFF8B5E3C);
+      case FieldType.date:
+        return const Color(0xFF6B4E71);
+      case FieldType.textarea:
+        return const Color(0xFF4A5568);
+      case FieldType.text:
+        return theme.colorScheme.primary;
+    }
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
       ),
     );
   }
