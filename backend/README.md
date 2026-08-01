@@ -1,48 +1,243 @@
-# Circle Marketplace Backend
+# Backend
 
-Node.js + TypeScript + Express API for the Circle Marketplace assignment.
+Node.js + Express + TypeScript + Prisma
 
-## Setup
+---
 
-1. Copy `.env.example` → `.env` and fill in your Supabase values.
-2. Install dependencies and start the dev server:
+# Architecture
 
-```bash
+```
+Route
+
+↓
+
+Controller
+
+↓
+
+Service
+
+↓
+
+Prisma
+
+↓
+
+PostgreSQL
+```
+
+Routes contain no business logic.
+
+Services contain validation and business rules.
+
+Prisma is responsible for persistence.
+
+---
+
+# Modules
+
+```
+category
+
+field-definition
+
+listing
+
+listing-image
+```
+
+Each module contains
+
+```
+controller
+
+routes
+
+schema
+
+service
+```
+
+---
+
+# Environment
+
+Copy
+
+```
+.env.example
+```
+
+to
+
+```
+.env
+```
+
+Required variables
+
+```
+DATABASE_URL
+
+DIRECT_URL
+
+NODE_ENV
+
+CORS_ORIGIN
+```
+
+PORT defaults to 3000.
+
+---
+
+# Installation
+
+```
 npm install
+```
+
+---
+
+# Generate Prisma Client
+
+```
+npm run db:generate
+```
+
+---
+
+# Run Migrations
+
+```
+npm run db:migrate
+```
+
+---
+
+# Seed Database
+
+```
+npm run db:seed
+```
+
+---
+
+# Start Development
+
+```
 npm run dev
 ```
 
-Health check: `GET http://localhost:4000/api/health` → `{ "status": "ok" }`
+---
 
-## Scripts
-
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start with hot reload (`ts-node-dev`) |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm start` | Run compiled server |
-
-## Structure
+# Production Build
 
 ```
-backend/
-├── prisma/
-│   ├── schema.prisma
-│   ├── seed.ts
-│   └── migrations/
-├── src/
-│   ├── config/
-│   ├── lib/
-│   ├── middleware/
-│   ├── modules/
-│   │   ├── category/
-│   │   ├── field-definition/
-│   │   ├── listing/
-│   │   └── listing-image/
-│   ├── utils/
-│   ├── app.ts
-│   └── server.ts
-├── .env.example
-├── package.json
-└── tsconfig.json
+npm run build
+
+npm start
+```
+
+---
+
+# Railway
+
+Root Directory
+
+```
+backend
+```
+
+Build Command
+
+```
+npm ci && npm run build
+```
+
+Start Command
+
+```
+npm start
+```
+
+Health Check
+
+```
+/api/health
+```
+
+Environment
+
+```
+DATABASE_URL
+
+DIRECT_URL
+
+NODE_ENV=production
+
+CORS_ORIGIN=*
+```
+
+---
+
+# API
+
+Categories
+
+```
+GET
+
+POST
+
+PATCH
+
+DELETE
+```
+
+Fields
+
+```
+GET
+
+POST
+
+PATCH
+
+DELETE
+```
+
+Listings
+
+```
+GET
+
+POST
+
+PATCH
+
+DELETE
+```
+
+Images
+
+```
+POST
+
+DELETE
+```
+
+---
+
+# Health
+
+```
+GET /api/health
+```
+
+returns
+
+```json
+{
+    "status":"ok"
+}
 ```
