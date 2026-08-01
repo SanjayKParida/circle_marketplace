@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/layout/responsive.dart';
 import '../../core/network/api_exception.dart';
+import '../../shared/models/category.dart';
+import '../../shared/repositories/category_repository.dart';
 import '../../shared/widgets/async_body.dart';
 import 'admin_providers.dart';
 import 'admin_stats_providers.dart';
@@ -84,6 +86,8 @@ class AdminCategoriesScreen extends ConsumerWidget {
                               if (value == 'fields') {
                                 context
                                     .push('/admin/categories/${c.id}/fields');
+                              } else if (value == 'duplicate') {
+                                await _duplicateCategory(context, ref, c);
                               } else if (value == 'delete') {
                                 final ok = await showDialog<bool>(
                                   context: context,
@@ -124,6 +128,10 @@ class AdminCategoriesScreen extends ConsumerWidget {
                               PopupMenuItem(
                                 value: 'fields',
                                 child: Text('Manage fields'),
+                              ),
+                              PopupMenuItem(
+                                value: 'duplicate',
+                                child: Text('Duplicate category'),
                               ),
                               PopupMenuItem(
                                 value: 'delete',
@@ -205,6 +213,63 @@ class AdminCategoriesScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Category created')),
       );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_msg(e))),
+      );
+    }
+  }
+
+  Future<void> _duplicateCategory(
+    BuildContext context,
+    WidgetRef ref,
+    Category source,
+  ) async {
+    final nameCtrl = TextEditingController(text: '${source.name} Copy');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Duplicate category'),
+        content: TextFormField(
+          controller: nameCtrl,
+          decoration: const InputDecoration(
+            labelText: 'New category name *',
+            helperText: 'All active fields will be copied',
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Duplicate'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final name = nameCtrl.text.trim();
+    if (name.isEmpty) return;
+
+    try {
+      // Need full field list — fetch detail if list item has none.
+      final detailed = source.fields.isEmpty
+          ? await ref.read(categoryRepositoryProvider).getById(source.id)
+          : source;
+      final created = await ref.read(adminCategoryActionsProvider).duplicate(
+            source: detailed,
+            newName: name,
+          );
+      ref.invalidate(adminStatsProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Duplicated as “${created.name}”')),
+      );
+      context.push('/admin/categories/${created.id}/fields');
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -110,6 +110,19 @@ export async function listListings(query: ListListingsQuery) {
     where.categoryId = query.categoryId;
   }
 
+  const search = query.search?.trim();
+  if (search) {
+    const term = search;
+
+    where.OR = [
+      { title: { contains: term, mode: "insensitive" } },
+      { description: { contains: term, mode: "insensitive" } },
+      { sellerName: { contains: term, mode: "insensitive" } },
+      { condition: { contains: term, mode: "insensitive" } },
+      { category: { name: { contains: term, mode: "insensitive" } } },
+    ];
+  }
+
   const skip = (query.page - 1) * query.pageSize;
 
   const [listings, total] = await Promise.all([

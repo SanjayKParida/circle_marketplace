@@ -8,6 +8,7 @@ import '../../shared/dynamic_form/dynamic_fields_form.dart';
 import '../../shared/models/field_definition.dart';
 import 'admin_fields_providers.dart';
 import 'admin_providers.dart';
+import 'metadata_inspector_sheet.dart';
 
 /// Demo screen: same DynamicFieldsForm as sell — no listing is created.
 class SellerPreviewScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,18 @@ class _SellerPreviewScreenState extends ConsumerState<SellerPreviewScreen> {
       appBar: AppBar(
         title: Text(compact ? 'Preview' : 'Seller Preview'),
         actions: [
+          IconButton(
+            tooltip: 'Metadata Inspector',
+            onPressed: () {
+              final all = fieldsAsync.valueOrNull ?? const <FieldDefinition>[];
+              showMetadataInspector(
+                context,
+                fields: all,
+                values: fieldValues,
+              );
+            },
+            icon: const Icon(Icons.account_tree_outlined),
+          ),
           if (compact)
             IconButton(
               tooltip: showPayload ? 'Hide Payload' : 'Show Payload',
@@ -192,24 +205,36 @@ class _SellerPreviewScreenState extends ConsumerState<SellerPreviewScreen> {
                     style: theme.textTheme.bodyMedium,
                   )
                 else
-                  DynamicFieldsForm(
-                    fields: fields,
+                DynamicFieldsForm(
+                  fields: fields,
+                  values: fieldValues,
+                  liveValidate: true,
+                  showBadges: true,
+                  onChanged: (key, value) {
+                    setState(() {
+                      final next = Map<String, dynamic>.from(fieldValues);
+                      if (value == null) {
+                        next.remove(key);
+                      } else {
+                        next[key] = value;
+                      }
+                      for (final f in fields) {
+                        if (!f.isVisible(next)) next.remove(f.fieldKey);
+                      }
+                      fieldValues = next;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => showMetadataInspector(
+                    context,
+                    fields: allFields,
                     values: fieldValues,
-                    onChanged: (key, value) {
-                      setState(() {
-                        final next = Map<String, dynamic>.from(fieldValues);
-                        if (value == null) {
-                          next.remove(key);
-                        } else {
-                          next[key] = value;
-                        }
-                        for (final f in fields) {
-                          if (!f.isVisible(next)) next.remove(f.fieldKey);
-                        }
-                        fieldValues = next;
-                      });
-                    },
                   ),
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: const Text('Open Metadata Inspector'),
+                ),
                 if (showPayload) ...[
                   const SizedBox(height: 20),
                   Text(

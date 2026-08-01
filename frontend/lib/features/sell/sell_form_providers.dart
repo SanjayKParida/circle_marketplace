@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/storage/local_store.dart';
 import '../../shared/models/field_definition.dart';
+import '../../shared/models/sell_prefill.dart';
 import '../../shared/repositories/category_repository.dart';
 import '../../shared/repositories/field_repository.dart';
 import '../../shared/repositories/listing_repository.dart';
@@ -19,6 +23,9 @@ class SellFormState {
     this.isLoadingFields = true,
     this.isSubmitting = false,
     this.showErrors = false,
+    this.isDirty = false,
+    this.draftPromptPending = false,
+    this.formEpoch = 0,
     this.error,
   });
 
@@ -34,7 +41,20 @@ class SellFormState {
   final bool isLoadingFields;
   final bool isSubmitting;
   final bool showErrors;
+  final bool isDirty;
+  final bool draftPromptPending;
+  final int formEpoch;
   final Object? error;
+
+  SellPrefill get asPrefill => SellPrefill(
+        title: title,
+        description: description,
+        price: price,
+        condition: condition,
+        sellerName: sellerName,
+        imageUrl: imageUrl,
+        fieldValues: fieldValues,
+      );
 
   SellFormState copyWith({
     List<FieldDefinition>? fields,
@@ -49,6 +69,9 @@ class SellFormState {
     bool? isLoadingFields,
     bool? isSubmitting,
     bool? showErrors,
+    bool? isDirty,
+    bool? draftPromptPending,
+    int? formEpoch,
     Object? error,
     bool clearError = false,
   }) {
@@ -65,6 +88,9 @@ class SellFormState {
       isLoadingFields: isLoadingFields ?? this.isLoadingFields,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       showErrors: showErrors ?? this.showErrors,
+      isDirty: isDirty ?? this.isDirty,
+      draftPromptPending: draftPromptPending ?? this.draftPromptPending,
+      formEpoch: formEpoch ?? this.formEpoch,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -76,17 +102,24 @@ class SellFormNotifier extends StateNotifier<SellFormState> {
     required CategoryRepository categories,
     required FieldRepository fields,
     required ListingRepository listings,
+    required LocalStore localStore,
+    this.prefill,
   })  : _categories = categories,
         _fields = fields,
         _listings = listings,
+        _localStore = localStore,
         super(const SellFormState()) {
     _load();
   }
 
   final String categoryId;
+  final SellPrefill? prefill;
   final CategoryRepository _categories;
   final FieldRepository _fields;
   final ListingRepository _listings;
+  final LocalStore _localStore;
+  Timer? _draftTimer;
+  SellPrefill? _pendingDraft;
 
   Future<void> _load() async {
     state = state.copyWith(isLoadingFields: true, clearError: true);
@@ -109,17 +142,57 @@ class SellFormNotifier extends StateNotifier<SellFormState> {
         fieldValues: defaults,
         isLoadingFields: false,
       );
+
+      if (prefill != null && prefill!.hasContent) {
+        applyPrefill(prefill!);
+      } else {
+        final draft = await _localStore.loadDraft(categoryId);
+        if (draft != null && draft.hasContent) {
+          _pendingDraft = draft;
+          state = state.copyWith(draftPromptPending: true);
+        }
+      }
     } catch (e) {
       state = state.copyWith(isLoadingFields: false, error: e);
     }
   }
 
-  void setTitle(String v) => state = state.copyWith(title: v);
-  void setDescription(String v) => state = state.copyWith(description: v);
-  void setPrice(String v) => state = state.copyWith(price: v);
-  void setCondition(String v) => state = state.copyWith(condition: v);
-  void setSellerName(String v) => state = state.copyWith(sellerName: v);
-  void setImageUrl(String v) => state = state.copyWith(imageUrl: v);
+  void applyPrefill(SellPrefill p) {
+    state = state.copyWith(
+      title: p.title,
+      description: p.description,
+      price: p.price,
+      condition: p.condition.isEmpty ? state.condition : p.condition,
+      sellerName: p.sellerName,
+      imageUrl: p.imageUrl,
+      fieldValues: p.fieldValues,
+      isDirty: p.fromDuplicate || p.fromDraft,
+      draftPromptPending: false,
+      formEpoch: state.formEpoch + 1,
+    );
+  }
+
+  void resumeDraft() {
+    final draft = _pendingDraft;
+    if (draft == null) {
+      state = state.copyWith(draftPromptPending: false);
+      return;
+    }
+    applyPrefill(draft);
+  }
+
+  void discardDraftPrompt() {
+    _pendingDraft = null;
+    state = state.copyWith(draftPromptPending: false);
+    _localStore.clearDraft(categoryId);
+  }
+
+  void setTitle(String v) => _touch(state.copyWith(title: v));
+  void setDescription(String v) => _touch(state.copyWith(description: v));
+  void setPrice(String v) => _touch(state.copyWith(price: v));
+  void setCondition(String v) => _touch(state.copyWith(condition: v));
+  void setSellerName(String v) => _touch(state.copyWith(sellerName: v));
+  void setImageUrl(String v) => _touch(state.copyWith(imageUrl: v));
 
   void setFieldValue(String key, dynamic value) {
     final next = Map<String, dynamic>.from(state.fieldValues);
@@ -128,14 +201,27 @@ class SellFormNotifier extends StateNotifier<SellFormState> {
     } else {
       next[key] = value;
     }
-    // Drop values for fields that are no longer visible.
     for (final f in state.fields) {
       if (!f.isVisible(next)) {
         next.remove(f.fieldKey);
       }
     }
-    state = state.copyWith(fieldValues: next);
+    _touch(state.copyWith(fieldValues: next));
   }
+
+  void _touch(SellFormState next) {
+    state = next.copyWith(isDirty: true);
+    _scheduleDraftSave();
+  }
+
+  void _scheduleDraftSave() {
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 450), () {
+      _localStore.saveDraft(categoryId, state.asPrefill);
+    });
+  }
+
+  Future<void> clearDraft() => _localStore.clearDraft(categoryId);
 
   /// Returns created listing id on success.
   Future<String?> submit({
@@ -184,21 +270,48 @@ class SellFormNotifier extends StateNotifier<SellFormState> {
         await _listings.addImage(listing.id, url: url);
       }
 
-      state = state.copyWith(isSubmitting: false);
+      await clearDraft();
+      state = state.copyWith(isSubmitting: false, isDirty: false);
       return listing.id;
     } catch (e) {
       state = state.copyWith(isSubmitting: false, error: e);
       return null;
     }
   }
+
+  @override
+  void dispose() {
+    _draftTimer?.cancel();
+    super.dispose();
+  }
+}
+
+/// Family key so duplicate prefill gets a fresh notifier instance.
+class SellFormArgs {
+  const SellFormArgs(this.categoryId, {this.prefill});
+
+  final String categoryId;
+  final SellPrefill? prefill;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SellFormArgs &&
+          categoryId == other.categoryId &&
+          identical(prefill, other.prefill);
+
+  @override
+  int get hashCode => Object.hash(categoryId, identityHashCode(prefill));
 }
 
 final sellFormProvider = StateNotifierProvider.autoDispose
-    .family<SellFormNotifier, SellFormState, String>((ref, categoryId) {
+    .family<SellFormNotifier, SellFormState, SellFormArgs>((ref, args) {
   return SellFormNotifier(
-    categoryId: categoryId,
+    categoryId: args.categoryId,
+    prefill: args.prefill,
     categories: ref.watch(categoryRepositoryProvider),
     fields: ref.watch(fieldRepositoryProvider),
     listings: ref.watch(listingRepositoryProvider),
+    localStore: ref.watch(localStoreProvider),
   );
 });

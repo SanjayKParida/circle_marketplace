@@ -17,6 +17,7 @@ class ListingRepository {
     int page = 1,
     int pageSize = 12,
     String? categoryId,
+    String? search,
   }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
@@ -25,6 +26,7 @@ class ListingRepository {
           'page': page,
           'pageSize': pageSize,
           if (categoryId != null) 'categoryId': categoryId,
+          if (search != null && search.isNotEmpty) 'search': search,
         },
       );
       final body = response.data;

@@ -252,11 +252,12 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://picsum.photos/seed/iphone15pro-1/600/400",
+            // iPhone / smartphone product shots (Unsplash)
+            url: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 0,
           },
           {
-            url: "https://picsum.photos/seed/iphone15pro-2/600/400",
+            url: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 1,
           },
         ],
@@ -285,7 +286,7 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://picsum.photos/seed/pixel8-1/600/400",
+            url: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 0,
           },
         ],
@@ -312,11 +313,11 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://picsum.photos/seed/macbook-air-m2-1/600/400",
+            url: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 0,
           },
           {
-            url: "https://picsum.photos/seed/macbook-air-m2-2/600/400",
+            url: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 1,
           },
         ],
@@ -344,7 +345,7 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://picsum.photos/seed/thinkpad-x1-1/600/400",
+            url: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 0,
           },
         ],
@@ -371,11 +372,11 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://picsum.photos/seed/sofa-fabric-1/600/400",
+            url: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 0,
           },
           {
-            url: "https://picsum.photos/seed/sofa-fabric-2/600/400",
+            url: "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=800&h=600&q=80",
             displayOrder: 1,
           },
         ],

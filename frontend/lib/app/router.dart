@@ -8,6 +8,7 @@ import '../features/home/home_screen.dart';
 import '../features/listing_detail/listing_detail_screen.dart';
 import '../features/sell/sell_category_screen.dart';
 import '../features/sell/sell_form_screen.dart';
+import '../shared/models/sell_prefill.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -27,7 +28,10 @@ final GoRouter appRouter = GoRouter(
       name: 'sellForm',
       builder: (context, state) {
         final categoryId = state.pathParameters['categoryId']!;
-        return SellFormScreen(categoryId: categoryId);
+        final prefill = state.extra is SellPrefill
+            ? state.extra as SellPrefill
+            : null;
+        return SellFormScreen(categoryId: categoryId, prefill: prefill);
       },
     ),
     GoRoute(

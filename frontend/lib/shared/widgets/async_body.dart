@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'empty_state.dart';
+import 'shimmer_box.dart';
+
 class AsyncBody extends StatelessWidget {
   const AsyncBody({
     super.key,
@@ -9,6 +12,11 @@ class AsyncBody extends StatelessWidget {
     required this.child,
     this.isEmpty = false,
     this.emptyMessage = 'Nothing here yet',
+    this.emptyTitle,
+    this.emptyIcon = Icons.inbox_outlined,
+    this.emptyActionLabel,
+    this.onEmptyAction,
+    this.useShimmer = false,
   });
 
   final bool isLoading;
@@ -17,29 +25,31 @@ class AsyncBody extends StatelessWidget {
   final Widget child;
   final bool isEmpty;
   final String emptyMessage;
+  final String? emptyTitle;
+  final IconData emptyIcon;
+  final String? emptyActionLabel;
+  final VoidCallback? onEmptyAction;
+  final bool useShimmer;
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return useShimmer
+          ? const ListingGridSkeleton()
+          : const Center(child: CircularProgressIndicator());
     }
     if (error != null) {
       return ErrorView(message: error.toString(), onRetry: onRetry);
     }
     if (isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            emptyMessage,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                        alpha: 0.6,
-                      ),
-                ),
-          ),
-        ),
+      return EmptyState(
+        icon: emptyIcon,
+        title: emptyTitle ?? emptyMessage.split('\n').first,
+        subtitle: emptyMessage.contains('\n')
+            ? emptyMessage.split('\n').skip(1).join('\n')
+            : null,
+        actionLabel: emptyActionLabel,
+        onAction: onEmptyAction,
       );
     }
     return child;

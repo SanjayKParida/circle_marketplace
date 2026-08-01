@@ -46,6 +46,7 @@ export const listListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
   status: z.nativeEnum(ListingStatus).default(ListingStatus.PUBLISHED),
+  search: z.string().max(100).optional(),
 });
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
