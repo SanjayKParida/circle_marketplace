@@ -87,7 +87,29 @@ class FieldDefinition {
 
   bool isVisible(Map<String, dynamic> values) {
     if (!hasDependency) return true;
-    return values[dependsOnFieldKey] == dependsOnValue;
+
+    final key = dependsOnFieldKey;
+    if (key == null) return true;
+
+    final actual = values[key];
+    final expected = dependsOnValue;
+
+    bool equals(dynamic a, dynamic b) {
+      if (a == null || b == null) return a == b;
+      // Compare canonical string forms (trimmed) so '20' == 20, 'true' == true
+      try {
+        return a.toString().trim() == b.toString().trim();
+      } catch (_) {
+        return a == b;
+      }
+    }
+
+    if (actual is List) {
+      // For multi-selects, check whether any element matches the expected value.
+      return actual.any((e) => equals(e, expected));
+    }
+
+    return equals(actual, expected);
   }
 
   factory FieldDefinition.fromJson(Map<String, dynamic> json) {
