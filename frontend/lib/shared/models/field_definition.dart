@@ -87,7 +87,35 @@ class FieldDefinition {
 
   bool isVisible(Map<String, dynamic> values) {
     if (!hasDependency) return true;
-    return values[dependsOnFieldKey] == dependsOnValue;
+    final key = dependsOnFieldKey!;
+    final expected = dependsOnValue;
+    final actual = values[key];
+
+    // If expected is null, only visible when actual is null.
+    if (expected == null) return actual == null;
+    if (actual == null) return false;
+
+    final expTrim = expected.trim();
+
+    // If the current value is numeric and the expected parses as a number,
+    // compare numerically (handles admin-entered '20' vs actual 20).
+    if (actual is num) {
+      final parsed = double.tryParse(expTrim);
+      if (parsed != null) {
+        return actual.toDouble() == parsed;
+      }
+    }
+
+    // Handle boolean textual forms.
+    if (actual is bool) {
+      final lower = expTrim.toLowerCase();
+      if (lower == 'true' || lower == 'false') {
+        return actual == (lower == 'true');
+      }
+    }
+
+    // Fallback to comparing trimmed string forms.
+    return actual.toString().trim() == expTrim;
   }
 
   factory FieldDefinition.fromJson(Map<String, dynamic> json) {
