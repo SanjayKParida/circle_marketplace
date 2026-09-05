@@ -87,7 +87,12 @@ class FieldDefinition {
 
   bool isVisible(Map<String, dynamic> values) {
     if (!hasDependency) return true;
-    return values[dependsOnFieldKey] == dependsOnValue;
+    final key = dependsOnFieldKey!;
+    final expected = dependsOnValue?.trim();
+    final actualRaw = values[key];
+    if (actualRaw == null) return false;
+    final actual = actualRaw.toString().trim();
+    return actual == expected;
   }
 
   factory FieldDefinition.fromJson(Map<String, dynamic> json) {
