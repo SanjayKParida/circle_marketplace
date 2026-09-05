@@ -87,7 +87,23 @@ class FieldDefinition {
 
   bool isVisible(Map<String, dynamic> values) {
     if (!hasDependency) return true;
-    return values[dependsOnFieldKey] == dependsOnValue;
+    final key = dependsOnFieldKey!;
+    final parentVal = values[key];
+    final depVal = dependsOnValue?.trim();
+
+    if (parentVal == null || depVal == null || depVal.isEmpty) return false;
+
+    if (parentVal is num) {
+      // Try integer first, then double
+      final intVal = int.tryParse(depVal);
+      if (intVal != null) return parentVal == intVal;
+      final doubleVal = double.tryParse(depVal);
+      if (doubleVal != null) return parentVal == doubleVal;
+      // Fallback to string comparison
+      return parentVal.toString() == depVal;
+    }
+
+    return parentVal.toString() == depVal;
   }
 
   factory FieldDefinition.fromJson(Map<String, dynamic> json) {
